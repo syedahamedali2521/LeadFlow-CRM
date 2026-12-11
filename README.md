@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-5. Open the local URL Vite prints (usually http://localhost:5173).
+5. Open the local URL Vite prints (usually https://syedahamedali2521.github.io/LeadFlow-CRM/).
 
 ## Import your spreadsheet
 - Click **Import Excel** or **Import Excel** on the leads screen.
