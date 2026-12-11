@@ -1,0 +1,742 @@
+<!-- ...existing code... replaced with this complete page -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadFlow | Lead CRM</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: linear-gradient(135deg, #f7f9fd 0%, #eef3fb 100%); }
+
+    header {
+      padding: 22px 5%;
+      color: white;
+      background: linear-gradient(120deg, #182b55, #355997, #182b55);
+      background-size: 200% 200%;
+      animation: headerFlow 8s ease infinite;
+      box-shadow: 0 10px 30px #182b5520;
+    }
+
+    @keyframes headerFlow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 6px 0 0; color: #c9d4ed; font-size: 14px; }
+
+    main { width: min(1280px, 92%); margin: 30px auto; }
+
+    .upload-card,
+    .list-card,
+    .stat-card {
+      background: white;
+      border: 1px solid #e4e9f2;
+      border-radius: 14px;
+      box-shadow: 0 5px 20px #182b550b;
+    }
+
+    .upload-card { padding: 22px; margin-bottom: 20px; }
+    .upload-card, .stat-card, .list-card {
+      animation: riseIn .55s cubic-bezier(.2,.75,.25,1) both;
+    }
+    .stat-card:nth-child(1) { animation-delay: .08s; }
+    .stat-card:nth-child(2) { animation-delay: .14s; }
+    .stat-card:nth-child(3) { animation-delay: .20s; }
+    .stat-card:nth-child(4) { animation-delay: .26s; }
+    .list-card { animation-delay: .32s; }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(14px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .drop-zone {
+      display: block;
+      padding: 26px;
+      text-align: center;
+      border: 2px dashed #b9c7dc;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragging {
+      border-color: #4268d5;
+      background: #f5f8ff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px #4268d51a;
+    }
+
+    .drop-zone { transition: .22s ease, transform .22s ease; }
+
+    .drop-zone strong { display: block; margin-bottom: 6px; }
+    .drop-zone span,
+    #status { color: #66738a; font-size: 13px; }
+    #fileInput { display: none; }
+    #status { margin: 12px 0 0; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card { padding: 18px; }
+    .stat-card span { display: block; color: #66738a; font-size: 13px; }
+    .stat-card strong { display: block; margin-top: 8px; font-size: 27px; }
+    .stat-card { transition: transform .22s ease, box-shadow .22s ease; }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px #182b5514; }
+
+    .stat-card:nth-child(1) strong { color: #243f7a; }
+    .stat-card:nth-child(2) strong { color: #24784c; }
+    .stat-card:nth-child(3) strong { color: #b87513; }
+    .stat-card:nth-child(4) strong { color: #bd4750; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    .toolbar h2 { margin: 0 0 5px; font-size: 17px; }
+    #count { color: #66738a; font-size: 13px; }
+
+    .toolbar-controls {
+      display: flex;
+      gap: 10px;
+      width: min(500px, 60%);
+    }
+
+    #search,
+    #statusFilter,
+    .crm-status {
+      padding: 10px 12px;
+      border: 1px solid #dce2ec;
+      border-radius: 8px;
+      background: white;
+      color: #172033;
+      font: inherit;
+    }
+
+    #search { flex: 1; min-width: 120px; }
+    #statusFilter { width: 155px; }
+
+    .download-button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #4268d5, #6546c5);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+      white-space: nowrap;
+    }
+    .download-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px #4268d538;
+    }
+    .download-button:disabled { opacity: .45; cursor: not-allowed; }
+
+    #search:disabled,
+    #statusFilter:disabled { background: #f5f6f8; }
+
+    .table-wrap { overflow: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 850px;
+    }
+
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid #edf0f5;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th {
+      color: #657187;
+      background: #fafbfe;
+      font-size: 11px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    td:first-child { font-weight: 600; }
+    .crm-status { padding: 7px 9px; }
+    tbody tr { animation: rowIn .32s ease both; }
+    tbody tr:nth-child(2n) { animation-delay: .03s; }
+    tbody tr:nth-child(3n) { animation-delay: .06s; }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    tbody tr.lead-row-green { background: #edf9f2; }
+    tbody tr.lead-row-dark-green { background: #166534; color: #fff; }
+    tbody tr.lead-row-dark-green td { color: #fff; }
+    tbody tr.lead-row-dark-green .crm-status { background: #fff; color: #166534; }
+    tbody tr.lead-row-red { background: #fff0ef; }
+    tbody tr.lead-row-blue { background: #edf5ff; }
+    tbody tr.lead-row-orange { background: #fff5e8; }
+    tbody tr.lead-row-green:hover { background: #e3f4e9; }
+    tbody tr.lead-row-dark-green:hover { background: #14532d; }
+    tbody tr.lead-row-red:hover { background: #ffe8e5; }
+    tbody tr.lead-row-blue:hover { background: #e2efff; }
+    tbody tr.lead-row-orange:hover { background: #ffedcf; }
+
+    .call-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .call-count {
+      min-width: 18px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .call-adjust-button {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #dce2ec;
+      border-radius: 7px;
+      background: white;
+      color: #243f7a;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .call-adjust-button:hover:not(:disabled) { background: #f5f8ff; }
+
+    .call-adjust-button:disabled {
+      color: #aab2c0;
+      cursor: not-allowed;
+      background: #f5f6f8;
+    }
+
+    .empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: #66738a;
+    }
+
+    @media (max-width: 760px) {
+      main { width: 94%; margin: 18px auto; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-controls { width: 100%; }
+    }
+
+    @media (max-width: 460px) {
+      .toolbar-controls { flex-direction: column; }
+      #statusFilter { width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>LeadFlow</h1>
+    <p>Student and lead CRM</p>
+  </header>
+
+  <main>
+    <section class="upload-card">
+      <label class="drop-zone" id="dropZone" for="fileInput">
+        <strong>Upload your Excel or CSV sheet</strong>
+        <span>Choose a file or drag it here (.xlsx, .xls, .csv)</span>
+        <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" />
+      </label>
+      <p id="status" role="status">Your spreadsheet is processed in this browser.</p>
+    </section>
+
+    <section class="stats-grid" aria-label="Lead summary">
+      <article class="stat-card">
+        <span>Total leads</span>
+        <strong id="totalLeads">0</strong>
+      </article>
+      <article class="stat-card">
+        <span>Calls done</span>
+        <strong id="totalCalls">0</strong>
+      </article>
+      <article class="stat-card">
+        <span>Follow-ups</span>
+        <strong id="totalFollowUps">0</strong>
+      </article>
+      <article class="stat-card">
+        <span>Not interested</span>
+        <strong id="totalNotInterested">0</strong>
+      </article>
+    </section>
+
+    <section class="list-card">
+      <div class="toolbar">
+        <div>
+          <h2>Leads</h2>
+          <span id="count">No records loaded</span>
+        </div>
+
+        <div class="toolbar-controls">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search leads…"
+            aria-label="Search leads"
+            disabled
+          />
+          <select id="statusFilter" aria-label="Filter by CRM status" disabled>
+            <option value="All">All statuses</option>
+            <option value="New">New</option>
+            <option value="Contacted">Contacted</option>
+            <option value="Follow-up">Follow-up</option>
+            <option value="Interested">Interested</option>
+            <option value="Not interested">Not interested</option>
+            <option value="Converted">Converted</option>
+          </select>
+          <button id="downloadButton" class="download-button" type="button" disabled>
+            Download updated Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody">
+            <tr>
+              <td class="empty">Upload a spreadsheet to view your leads.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+    const statusEl = document.getElementById("status");
+    const countEl = document.getElementById("count");
+    const searchEl = document.getElementById("search");
+    const statusFilterEl = document.getElementById("statusFilter");
+    const downloadButton = document.getElementById("downloadButton");
+    const tableHead = document.getElementById("tableHead");
+    const tableBody = document.getElementById("tableBody");
+
+    const fieldAliases = {
+      name: ["name", "studentname", "fullname", "candidate", "candidate name"],
+      branch: ["branch", "campus", "location", "center", "centre"],
+      email: ["email", "emailid", "emailaddress", "mail"],
+      phone: ["phone", "phonenumber", "mobile", "mobilenumber", "contactnumber"]
+    };
+
+    const statuses = [
+      "New",
+      "Contacted",
+      "Follow-up",
+      "Interested",
+      "Not interested",
+      "Converted"
+    ];
+
+    let columns = [];
+    let records = [];
+    let fieldIndexes = { name: -1, branch: -1, email: -1, phone: -1 };
+    let crmState = {};
+
+    try {
+      crmState = JSON.parse(localStorage.getItem("leadflow-crm") || "{}");
+      if (!crmState || typeof crmState !== "object") crmState = {};
+    } catch {
+      crmState = {};
+    }
+
+    function normalize(value) {
+      return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function findHeaderIndex(headers, aliases) {
+      const normalizedAliases = aliases.map(normalize);
+
+      let index = headers.findIndex(header =>
+        normalizedAliases.includes(normalize(header))
+      );
+
+      if (index < 0) {
+        index = headers.findIndex(header =>
+          normalizedAliases.some(alias => normalize(header).includes(alias))
+        );
+      }
+
+      return index;
+    }
+
+    function setCellText(element, value) {
+      element.textContent = value == null ? "" : String(value).trim();
+    }
+
+    function getLeadValue(record, field) {
+      const index = fieldIndexes[field];
+      return index >= 0 ? record.values[index] : "";
+    }
+
+    function leadKey(record) {
+      const email = getLeadValue(record, "email");
+      const phone = getLeadValue(record, "phone");
+      const name = getLeadValue(record, "name");
+      const branch = getLeadValue(record, "branch");
+      const identity = email || phone || `${name}|${branch}`;
+
+      return String(identity).trim().toLowerCase() ||
+        `row-${record.sourceIndex}`;
+    }
+
+    function getLeadState(record) {
+      const saved = crmState[leadKey(record)] || {};
+
+      return {
+        status: statuses.includes(saved.status) ? saved.status : "New",
+        calls: Math.max(0, Number(saved.calls) || 0)
+      };
+    }
+
+    function saveCrmState() {
+      try {
+        localStorage.setItem("leadflow-crm", JSON.stringify(crmState));
+      } catch {
+        statusEl.textContent = "CRM changes could not be saved in this browser.";
+      }
+    }
+
+    function updateStats() {
+      let calls = 0;
+      let followUps = 0;
+      let notInterested = 0;
+
+      records.forEach(record => {
+        const state = getLeadState(record);
+        calls += state.calls;
+        if (state.status === "Follow-up") followUps++;
+        if (state.status === "Not interested") notInterested++;
+      });
+
+      document.getElementById("totalLeads").textContent = records.length;
+      document.getElementById("totalCalls").textContent = calls;
+      document.getElementById("totalFollowUps").textContent = followUps;
+      document.getElementById("totalNotInterested").textContent = notInterested;
+    }
+
+    function render() {
+      const query = searchEl.value.trim().toLowerCase();
+      const selectedStatus = statusFilterEl.value;
+
+      const visibleRecords = records.filter(record => {
+        const matchesSearch = record.values.some(value =>
+          String(value ?? "").toLowerCase().includes(query)
+        );
+
+        const matchesStatus = selectedStatus === "All" ||
+          getLeadState(record).status === selectedStatus;
+
+        return matchesSearch && matchesStatus;
+      });
+
+      tableHead.replaceChildren();
+      tableBody.replaceChildren();
+
+      const headerRow = document.createElement("tr");
+
+      columns.forEach(column => {
+        const th = document.createElement("th");
+        setCellText(th, column.label);
+        headerRow.appendChild(th);
+      });
+
+      ["CRM status", "Calls"].forEach(label => {
+        const th = document.createElement("th");
+        setCellText(th, label);
+        headerRow.appendChild(th);
+      });
+
+      tableHead.appendChild(headerRow);
+
+      if (visibleRecords.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "empty";
+        cell.colSpan = Math.max(columns.length + 2, 1);
+        cell.textContent = records.length
+          ? "No matching leads."
+          : "No records found in this sheet.";
+        row.appendChild(cell);
+        tableBody.appendChild(row);
+      } else {
+        visibleRecords.forEach(record => {
+          const row = document.createElement("tr");
+          if (selectedStatus === "All") {
+            const state = getLeadState(record);
+            if (state.status === "Converted") row.className = "lead-row-dark-green";
+            if (state.status === "Interested") row.className = "lead-row-green";
+            if (state.status === "Not interested") row.className = "lead-row-red";
+            if (state.status === "Contacted") row.className = "lead-row-blue";
+            if (state.status === "Follow-up") row.className = "lead-row-orange";
+          }
+
+          columns.forEach(column => {
+            const cell = document.createElement("td");
+            setCellText(cell, record.values[column.index]);
+            row.appendChild(cell);
+          });
+
+          const key = leadKey(record);
+          const state = getLeadState(record);
+
+          const statusCell = document.createElement("td");
+          const statusSelect = document.createElement("select");
+          statusSelect.className = "crm-status";
+          statusSelect.setAttribute("aria-label", "Lead status");
+
+          statuses.forEach(status => {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            option.selected = state.status === status;
+            statusSelect.appendChild(option);
+          });
+
+          statusSelect.addEventListener("change", () => {
+            crmState[key] = {
+              ...getLeadState(record),
+              status: statusSelect.value
+            };
+            saveCrmState();
+            render();
+          });
+
+          statusCell.appendChild(statusSelect);
+          row.appendChild(statusCell);
+
+          const callsCell = document.createElement("td");
+          const callControls = document.createElement("div");
+          callControls.className = "call-controls";
+
+          const decreaseButton = document.createElement("button");
+          decreaseButton.type = "button";
+          decreaseButton.className = "call-adjust-button";
+          decreaseButton.textContent = "−";
+          decreaseButton.setAttribute("aria-label", "Decrease call count");
+          decreaseButton.disabled = state.calls === 0;
+          decreaseButton.addEventListener("click", () => {
+            const current = getLeadState(record);
+            crmState[key] = {
+              ...current,
+              calls: Math.max(0, current.calls - 1)
+            };
+            saveCrmState();
+            render();
+          });
+
+          const callCount = document.createElement("span");
+          callCount.className = "call-count";
+          callCount.textContent = state.calls;
+
+          const increaseButton = document.createElement("button");
+          increaseButton.type = "button";
+          increaseButton.className = "call-adjust-button";
+          increaseButton.textContent = "+";
+          increaseButton.setAttribute("aria-label", "Increase call count");
+          increaseButton.addEventListener("click", () => {
+            const current = getLeadState(record);
+            crmState[key] = {
+              ...current,
+              calls: current.calls + 1
+            };
+            saveCrmState();
+            render();
+          });
+
+          callControls.append(decreaseButton, callCount, increaseButton);
+          callsCell.appendChild(callControls);
+          row.appendChild(callsCell);
+          tableBody.appendChild(row);
+        });
+      }
+
+      countEl.textContent = `${visibleRecords.length} of ${records.length} leads`;
+      updateStats();
+    }
+
+    async function loadFile(file) {
+      if (!file) return;
+
+      try {
+        if (!window.XLSX) {
+          throw new Error(
+            "The Excel reader did not load. Check your internet connection and refresh."
+          );
+        }
+
+        statusEl.textContent = `Reading ${file.name}…`;
+
+        const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+        if (!sheet) {
+          throw new Error("The workbook does not contain a worksheet.");
+        }
+
+        const rows = XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          defval: "",
+          raw: false
+        });
+
+        if (!rows.length) {
+          throw new Error("The selected sheet is empty.");
+        }
+
+        let headerRowIndex = 0;
+        let bestScore = -1;
+
+        for (let i = 0; i < Math.min(rows.length, 10); i++) {
+          const score = Object.values(fieldAliases).filter(aliases =>
+            findHeaderIndex(rows[i], aliases) >= 0
+          ).length;
+
+          if (score > bestScore) {
+            bestScore = score;
+            headerRowIndex = i;
+          }
+        }
+
+        const headers = (rows[headerRowIndex] || []).map((value, index) =>
+          String(value || `Column ${index + 1}`).trim()
+        );
+
+        const mapped = Object.entries(fieldAliases).map(([key, aliases]) => ({
+          key,
+          index: findHeaderIndex(headers, aliases)
+        }));
+
+        fieldIndexes = { name: -1, branch: -1, email: -1, phone: -1 };
+        mapped.forEach(item => {
+          fieldIndexes[item.key] = item.index;
+        });
+
+        const usedIndexes = new Set(
+          mapped.filter(item => item.index >= 0).map(item => item.index)
+        );
+
+        const standardColumns = [
+          { key: "name", label: "Name" },
+          { key: "branch", label: "Branch" },
+          { key: "email", label: "Email" },
+          { key: "phone", label: "Phone" }
+        ]
+          .filter(item => fieldIndexes[item.key] >= 0)
+          .map(item => ({
+            label: item.label,
+            index: fieldIndexes[item.key]
+          }));
+
+        const otherColumns = headers
+          .map((label, index) => ({ label, index }))
+          .filter(column => !usedIndexes.has(column.index));
+
+        columns = [...standardColumns, ...otherColumns];
+
+        records = rows
+          .slice(headerRowIndex + 1)
+          .filter(row => row.some(value => String(value).trim() !== ""))
+          .map((row, sourceIndex) => ({ values: row, sourceIndex }));
+
+        searchEl.disabled = records.length === 0;
+        statusFilterEl.disabled = records.length === 0;
+        downloadButton.disabled = records.length === 0;
+        searchEl.value = "";
+        statusFilterEl.value = "All";
+
+        render();
+        statusEl.textContent =
+          `Loaded ${file.name}: ${records.length} leads and ${headers.length} spreadsheet columns.`;
+      } catch (error) {
+        records = [];
+        columns = [];
+        fieldIndexes = { name: -1, branch: -1, email: -1, phone: -1 };
+        searchEl.disabled = true;
+        statusFilterEl.disabled = true;
+        downloadButton.disabled = true;
+        render();
+        statusEl.textContent = `Could not read the file: ${error.message}`;
+      }
+    }
+
+    fileInput.addEventListener("change", event => {
+      loadFile(event.target.files[0]);
+    });
+
+    searchEl.addEventListener("input", render);
+    statusFilterEl.addEventListener("change", render);
+    downloadButton.addEventListener("click", () => {
+      if (!window.XLSX || records.length === 0) return;
+
+      const exportRows = records.map(record => {
+        const row = {};
+        columns.forEach(column => {
+          row[column.label] = record.values[column.index] ?? "";
+        });
+        const state = getLeadState(record);
+        row["CRM Status"] = state.status;
+        row["Calls"] = state.calls;
+        return row;
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(exportRows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Updated Leads");
+      XLSX.writeFile(workbook, "LeadFlow_Updated_Leads.xlsx");
+      statusEl.textContent = `Downloaded LeadFlow_Updated_Leads.xlsx with ${exportRows.length} updated leads.`;
+    });
+
+    ["dragenter", "dragover"].forEach(eventName => {
+      dropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(eventName => {
+      dropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+      });
+    });
+
+    dropZone.addEventListener("drop", event => {
+      loadFile(event.dataTransfer.files[0]);
+    });
+
+    updateStats();
+  </script>
+</body>
+</html>
